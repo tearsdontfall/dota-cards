@@ -31,10 +31,21 @@
     .mark { position: relative; width: 23px; height: 23px; color: var(--accent); }
     .mark::before, .mark::after { content: ''; position: absolute; inset: 3px 5px 5px 3px; border: 1px solid; transform: rotate(-12deg); border-radius: 2px; }
     .mark::after { inset: 5px 2px 3px 6px; transform: rotate(12deg); background: var(--bg); }
-    .demo { color: var(--muted); font-size: 13px; }
+    .patch { color: var(--accent); font-size: 13px; text-decoration: none; padding: 6px 11px; border: 1px solid #674632; border-radius: 6px; background: #2a2019; }
+    .patch:hover, .source a:hover { text-decoration: underline; }
+    .mode { border: 0; padding: 0; margin: 0 0 21px; min-width: 0; }
+    .mode legend { color: var(--muted); font-size: 12px; margin-bottom: 7px; padding: 0; }
+    .segments { display: flex; padding: 3px; border: 1px solid var(--line); background: #171613; border-radius: 8px; }
+    .segments label { position: relative; flex: 1; text-align: center; display: grid; align-items: stretch; }
+    .segments input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    .segments span { display: grid; align-items: center; min-height: 36px; border-radius: 5px; cursor: pointer; color: var(--muted); font-size: 12px; line-height: 1.15; padding: 4px; }
+    .segments input:checked + span { background: #473021; color: #ffd1b0; }
+    .segments input:focus-visible + span { outline: 2px solid var(--accent); }
+    .source { color: var(--muted); font-size: 12px; margin: 14px 0 0; }
+    .source a { color: var(--accent); text-decoration: none; }
     main { padding-block: 34px 48px; }
     .hero {
-      min-height: 242px;
+      min-height: 214px;
       display: flex; flex-direction: column; justify-content: center;
       padding: 34px 42px; margin-bottom: 32px;
       border: 1px solid #554032; border-radius: 14px;
@@ -65,9 +76,14 @@
     progress::-webkit-progress-value { background: var(--accent); }
     progress::-moz-progress-bar { background: var(--accent); }
     .card { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; min-height: 271px; padding: 25px 20px; border: 1px solid #493a31; border-radius: 9px; background: radial-gradient(ellipse at 50% 7%, #34241b, #211c18 65%, #1b1815); }
-    .sigil { display: grid; place-items: center; width: 49px; height: 49px; border: 1px solid #795136; border-radius: 11px; margin-bottom: 15px; font-size: 27px; color: var(--accent); background: #38281d; }
+    .sigil { display: grid; place-items: center; width: 64px; height: 56px; padding: 3px; border: 1px solid #795136; border-radius: 11px; margin-bottom: 15px; font-size: 27px; color: var(--accent); background: #38281d; }
+    .sigil img { display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: contain; border-radius: 7px; }
     .card h3 { font-size: clamp(1.6rem, 3.9vw, 2.45rem); letter-spacing: -.045em; line-height: 1.1; margin: 8px 0 9px; }
-    .card p { font-size: 15px; color: #c9b9a9; margin: 0; max-width: 460px; }
+    .card p { font-size: 15px; color: #d7c8b9; margin: 0; max-width: 520px; white-space: pre-line; }
+    .card h3, .card p, .card li { overflow-wrap: anywhere; }
+    .details { list-style: none; margin: 15px 0 0; padding: 0; width: min(100%, 520px); text-align: left; }
+    .details li { border-top: 1px solid #564135; padding: 8px 0; font-size: 14px; color: #dfc5af; }
+    .details strong { color: var(--text); font-weight: 650; }
     .actions { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px; min-height: 64px; padding-top: 13px; }
     .action { display: inline-flex; gap: 10px; align-items: center; justify-content: center; padding: 10px 17px; border: 1px solid transparent; border-radius: 7px; font-size: 14px; font-weight: 700; min-width: 132px; min-height: 42px; }
     .primary { color: var(--ink); background: var(--accent); }
@@ -94,7 +110,7 @@
   <header>
     <div class="wrap bar">
       <div class="brand"><span class="mark" aria-hidden="true"></span>Дота-квизлет</div>
-      <span class="demo">Демо · учебные карточки</span>
+      <a class="patch" id="patch" hidden></a>
     </div>
   </header>
   <main class="wrap">
@@ -105,12 +121,20 @@
     </section>
     <div class="layout">
       <aside class="panel" aria-labelledby="deck-title">
+        <fieldset class="mode">
+          <legend>Режим тренировки</legend>
+          <div class="segments">
+            <label><input id="mode-all" type="radio" name="mode" value="all" checked><span>Учить всё</span></label>
+            <label><input id="mode-patch" type="radio" name="mode" value="patch"><span>Изменения патча</span></label>
+          </div>
+        </fieldset>
         <h2 id="deck-title">Колоды</h2>
         <div class="decks" id="decks"></div>
         <div class="filter" id="filter" hidden>
           <label for="hero">Герой</label>
           <select id="hero"></select>
         </div>
+        <p class="source" id="source" hidden></p>
       </aside>
       <section class="panel session" aria-labelledby="session-title">
         <div class="session-head">
@@ -119,13 +143,14 @@
         </div>
         <progress id="progress" aria-label="Прогресс по колоде"></progress>
         <div class="card" aria-live="polite">
-          <span class="sigil" id="symbol" aria-hidden="true"></span>
+          <span class="sigil" id="sigil" aria-hidden="true"><span id="symbol"></span></span>
           <div class="eyebrow" id="category"></div>
-          <h3 id="term"></h3>
+          <h3 id="term">Загрузка каталога</h3>
           <p id="prompt"></p>
+          <ul class="details" id="details" hidden></ul>
         </div>
         <div class="actions">
-          <button type="button" class="action primary" id="reveal">Показать ответ <kbd>Пробел</kbd></button>
+          <button type="button" class="action primary" id="reveal" hidden>Показать ответ <kbd>Пробел</kbd></button>
           <button type="button" class="action secondary" id="again" hidden>Повторить <kbd>1</kbd></button>
           <button type="button" class="action primary" id="known" hidden>Знаю <kbd>2</kbd></button>
           <button type="button" class="action secondary" id="restart" hidden>Пройти ещё раз</button>
@@ -135,132 +160,7 @@
       </section>
     </div>
   </main>
-  <script>
-    const decks = [
-      { id: 'items', name: 'Предметы', symbol: '◈', cards: [
-        { term: 'Blink Dagger', answer: 'Переносит героя в выбранную точку. Полученный от вражеского героя или Рошана урон временно блокирует применение.' },
-        { term: 'Black King Bar', answer: 'При активации даёт невосприимчивость к отрицательным эффектам и дополнительное сопротивление магии.' },
-        { term: 'Town Portal Scroll', answer: 'После подготовки переносит героя к выбранной союзной постройке.' }
-      ] },
-      { id: 'abilities', name: 'Способности', symbol: '✦', cards: [
-        { hero: 'Axe', term: 'Berserker’s Call', answer: 'Провоцирует ближайших врагов атаковать Axe и даёт ему дополнительную броню.' },
-        { hero: 'Axe', term: 'Culling Blade', answer: 'Казнит врага, если его здоровье ниже порога способности.' },
-        { hero: 'Crystal Maiden', term: 'Frostbite', answer: 'На время обездвиживает цель, мешает ей атаковать и наносит периодический урон.' }
-      ] },
-      { id: 'innates', name: 'Врождённые', symbol: '✶', cards: [
-        { hero: 'Axe', term: 'Coat of Blood', answer: 'Даёт Axe постоянную дополнительную броню за убийства вражеских героев.' }
-      ] },
-      { id: 'talents', name: 'Таланты', symbol: '⌘', cards: [
-        { hero: 'Axe', term: 'Талант на радиус Berserker’s Call', question: 'Что меняется при выборе этого таланта?', answer: 'Berserker’s Call задевает врагов дальше от Axe. Это упрощённый пример карточки таланта.' }
-      ] }
-    ];
-
-    const ui = Object.fromEntries([...document.querySelectorAll('[id]')].map(element => [element.id, element]));
-    let deck = decks[0];
-    let queue = deck.cards;
-    let position = 0;
-    let revealed = false;
-    let retryCards = [];
-    let reviewRound = false;
-
-    for (const entry of decks) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'deck';
-      button.dataset.deck = entry.id;
-      const symbol = document.createElement('span');
-      symbol.className = 'glyph';
-      symbol.setAttribute('aria-hidden', 'true');
-      symbol.textContent = entry.symbol;
-      const name = document.createElement('span');
-      name.textContent = entry.name;
-      const count = document.createElement('span');
-      count.className = 'count';
-      count.textContent = entry.cards.length;
-      count.setAttribute('aria-hidden', 'true');
-      button.append(symbol, name, count);
-      button.addEventListener('click', () => selectDeck(entry));
-      ui.decks.append(button);
-    }
-
-    function start(cards, repeat = false) {
-      queue = cards;
-      position = 0;
-      revealed = false;
-      retryCards = [];
-      reviewRound = repeat;
-      render();
-    }
-
-    function filteredCards() {
-      return deck.cards.filter(card => !ui.hero.value || card.hero === ui.hero.value);
-    }
-
-    function selectDeck(entry) {
-      deck = entry;
-      const heroes = [...new Set(deck.cards.map(card => card.hero).filter(Boolean))];
-      ui.filter.hidden = !heroes.length;
-      ui.hero.replaceChildren(new Option('Все герои', ''), ...heroes.map(hero => new Option(hero, hero)));
-      for (const button of ui.decks.children) {
-        button.setAttribute('aria-pressed', String(button.dataset.deck === entry.id));
-      }
-      start(filteredCards());
-    }
-
-    function render() {
-      const card = queue[position];
-      const done = !card;
-      ui['session-title'].textContent = reviewRound ? 'Повторение' : deck.name;
-      ui.position.textContent = done ? queue.length + ' из ' + queue.length : 'Карточка ' + (position + 1) + ' из ' + queue.length;
-      ui.progress.max = queue.length;
-      ui.progress.value = position;
-      ui.symbol.textContent = done ? '✓' : deck.symbol;
-      ui.category.textContent = done ? 'Итог' : [deck.name, card.hero].filter(Boolean).join(' · ');
-      ui.term.textContent = done ? 'Круг завершён' : card.term;
-      ui.prompt.textContent = done
-        ? 'Знаю — ' + (queue.length - retryCards.length) + ' · Повторить — ' + retryCards.length
-        : revealed ? card.answer : card.question || 'Какой эффект даёт ' + card.term + '?';
-      ui.reveal.hidden = done || revealed;
-      ui.again.hidden = done || !revealed;
-      ui.known.hidden = done || !revealed;
-      ui.restart.hidden = !done;
-      ui.retry.hidden = !done || !retryCards.length;
-      ui.review.textContent = done ? '' : 'К повторению · ' + retryCards.length;
-      ui.review.hidden = done;
-    }
-
-    function reveal() {
-      revealed = true;
-      render();
-      ui.again.focus();
-    }
-
-    function rate(needsReview) {
-      if (needsReview) retryCards.push(queue[position]);
-      position++;
-      revealed = false;
-      render();
-      (ui.reveal.hidden ? (ui.retry.hidden ? ui.restart : ui.retry) : ui.reveal).focus();
-    }
-
-    ui.hero.addEventListener('change', () => start(filteredCards()));
-    ui.reveal.addEventListener('click', reveal);
-    ui.again.addEventListener('click', () => rate(true));
-    ui.known.addEventListener('click', () => rate(false));
-    ui.restart.addEventListener('click', () => { start(filteredCards()); ui.reveal.focus(); });
-    ui.retry.addEventListener('click', () => { start(retryCards, true); ui.reveal.focus(); });
-    document.addEventListener('keydown', event => {
-      if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.target.matches('select, input, textarea, [contenteditable]')) return;
-      if (event.code === 'Space' && !ui.reveal.hidden && !event.target.closest('.actions')) {
-        event.preventDefault();
-        reveal();
-      } else if (event.key === '1' && !ui.again.hidden) {
-        rate(true);
-      } else if (event.key === '2' && !ui.known.hidden) {
-        rate(false);
-      }
-    });
-    selectDeck(deck);
-  </script>
+  <script src="data/training.js" defer></script>
+  <script src="app.js" defer></script>
 </body>
 </html>
