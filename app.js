@@ -9,6 +9,7 @@
 
   const decks = [
     { id: 'items', name: 'Предметы', symbol: '◈' },
+    { id: 'heroes', name: 'Герои', symbol: '♙' },
     { id: 'abilities', name: 'Способности', symbol: '✦' },
     { id: 'innates', name: 'Врождённые', symbol: '✶' }
   ];
@@ -28,7 +29,7 @@
   ui.patch.href = data.patchUrl;
   ui.patch.hidden = false;
   ui.hero.replaceChildren(new Option('Все герои', ''), ...heroes.map(([id, name]) => new Option(name, id)));
-  ui.source.append(data.previousPatch + ' → ' + data.patch + ' · ');
+  ui.source.append(data.previousPatch + ' → ' + data.version + ' · ');
   const source = document.createElement('a');
   source.href = data.comparisonUrl;
   source.textContent = 'Сравнение версий';
@@ -56,7 +57,7 @@
   }
 
   function cardsFor(deck) {
-    const cards = data[mode][deck.id];
+    const cards = data[mode][deck.id] ?? [];
     const hero = ui.hero.value;
     return deck.id === 'items' || !hero ? cards : cards.filter(card => card.hero === hero);
   }
@@ -133,7 +134,8 @@
     ui.progress.max = Math.max(queue.length, 1);
     ui.progress.value = position;
     renderIcon(card?.iconUrl, complete ? '✓' : selected.symbol);
-    ui.category.textContent = complete ? 'Итог' : [selected.name, card && data.heroes[card.hero]].filter(Boolean).join(' · ');
+    const heroName = selected.id === 'heroes' ? '' : card && data.heroes[card.hero];
+    ui.category.textContent = complete ? 'Итог' : [selected.name, heroName].filter(Boolean).join(' · ');
     ui.term.textContent = empty ? 'Карточек нет' : complete ? 'Круг завершён' : card.term;
     if (empty) {
       ui.prompt.textContent = mode === 'patch' ? 'В этой выборке нет изменений патча ' + data.version + '.'

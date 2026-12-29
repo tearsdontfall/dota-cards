@@ -48,6 +48,10 @@ MECHANIC_LABELS = (
     }),
 )
 UPGRADE_LABELS = {'shard': 'Shard', 'scepter': 'Scepter'}
+DECKS = ('items', 'heroes', 'abilities', 'innates')
+HERO_ATTRIBUTES = {'strength': 'Сила', 'agility': 'Ловкость', 'intelligence': 'Интеллект',
+                   'universal': 'Универсальный'}
+
 
 
 def read(path):
@@ -90,6 +94,43 @@ def details_for(row):
     for key, upgrade in row.get('upgrades', {}).items():
         extra.extend(stat_rows(upgrade['stats'], UPGRADE_LABELS[key] + ' · '))
     return highlights, extra
+
+
+def hero_card(hero_id, hero, archive):
+    stats = hero['stats']
+    details = []
+    attribute = HERO_ATTRIBUTES.get(hero.get('primaryAttribute'))
+    if attribute:
+        details.append(['Основной атрибут', attribute])
+    for key in ('strength', 'agility', 'intelligence'):
+        base = stats.get('base_' + key)
+        gain = stats.get(key + '_gain')
+        if base:
+            value = display(base['value'])
+            if gain:
+                value += f' ({gain["value"]:+g} за уровень)'.replace('.', ',')
+            details.append([HERO_ATTRIBUTES[key], value])
+    for key, label in (('health', 'Здоровье'), ('mana', 'Мана'),
+                       ('listed_armor', 'Броня'), ('movement_speed', 'Скорость передвижения')):
+        if key in stats:
+            details.append([label, display(round(stats[key]['value'], 2))])
+
+    more = []
+    damage_min, damage_max = archive.get('AttackDamageMin'), archive.get('AttackDamageMax')
+    if damage_min is not None and damage_max is not None:
+        more.append(['Базовый урон атаки', f'{display(damage_min)}–{display(damage_max)}'])
+    for key, label, unit in (
+        ('attack_range', 'Дальность атаки', ''), ('magic_resistance', 'Сопротивление магии', '%'),
+        ('health_regen', 'Восстановление здоровья', ' в секунду'),
+        ('mana_regen', 'Восстановление маны', ' в секунду'),
+    ):
+        if key in stats:
+            more.append([label, display(stats[key]['value']) + unit])
+    short_name = hero['valveName'].removeprefix('npc_dota_hero_')
+    return {'hero': hero_id, 'term': hero['name'], 'iconUrl': f'{ICONS}heroes/icons/{short_name}.png',
+            'question': 'Какие стартовые характеристики у этого героя?',
+            'answer': 'Характеристики на первом уровне',
+            'details': details, 'more': more}
 
 
 def differences(before, after, path=()):
@@ -147,8 +188,8 @@ def build(catalog, before, after, notes):
         'patchUrl': f'https://www.dota2.com/patches/{after["patch"]}',
         'comparisonUrl': f'https://github.com/dotabuff/d2vpkr/compare/{before["revision"]}...{after["revision"]}',
         'heroes': {key: value['name'] for key, value in catalog['heroes'].items()},
-        'all': {key: [] for key in ('items', 'abilities', 'innates')},
-        'patch': {key: [] for key in ('items', 'abilities', 'innates')},
+        'all': {key: [] for key in DECKS},
+        'patch': {key: [] for key in DECKS},
     }
 
     def add(section, archive_group, row, hero=None):
@@ -193,11 +234,16 @@ def build(catalog, before, after, notes):
             add(deck, 'abilities', row, hero_id)
         old = before['heroes'].get(hero['valveName'], {})
         new = after['heroes'].get(hero['valveName'], {})
+        card = hero_card(hero_id, hero, new)
+        if card['details'] or card['more']:
+            bundle['all']['heroes'].append(card)
         delta = archive_details(old, new) if old and new else []
         official = hero_notes.get(hero['valveId'], [])
         if delta or official:
-            bundle['patch']['abilities'].append({
-                'hero': hero_id, 'term': hero['name'], 'question': 'Что изменилось у героя в этом патче?',
+            deck = 'heroes' if delta else 'abilities'
+            bundle['patch'][deck].append({
+                'hero': hero_id, 'term': hero['name'], 'iconUrl': card['iconUrl'],
+                'question': 'Что изменилось у героя в этом патче?',
                 'answer': '\n'.join(official) or 'Изменения в параметрах героя', 'details': delta,
             })
     for mode in ('all', 'patch'):
