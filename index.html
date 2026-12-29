@@ -84,6 +84,10 @@
     .details { list-style: none; margin: 15px 0 0; padding: 0; width: min(100%, 520px); text-align: left; }
     .details li { border-top: 1px solid #564135; padding: 8px 0; font-size: 14px; color: #dfc5af; }
     .details strong { color: var(--text); font-weight: 650; }
+    .more { width: min(100%, 520px); text-align: left; margin-top: 12px; }
+    .more summary { width: fit-content; color: var(--accent); min-height: 36px; padding-block: 7px; cursor: pointer; }
+    .more summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    .more .details { margin-top: 3px; }
     .actions { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px; min-height: 64px; padding-top: 13px; }
     .action { display: inline-flex; gap: 10px; align-items: center; justify-content: center; padding: 10px 17px; border: 1px solid transparent; border-radius: 7px; font-size: 14px; font-weight: 700; min-width: 132px; min-height: 42px; }
     .primary { color: var(--ink); background: var(--accent); }
@@ -148,6 +152,10 @@
           <h3 id="term">Загрузка каталога</h3>
           <p id="prompt"></p>
           <ul class="details" id="details" hidden></ul>
+          <details class="more" id="more" hidden>
+            <summary>Подробнее</summary>
+            <ul class="details" id="more-rows"></ul>
+          </details>
         </div>
         <div class="actions">
           <button type="button" class="action primary" id="reveal" hidden>Показать ответ <kbd>Пробел</kbd></button>

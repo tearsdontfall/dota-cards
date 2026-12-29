@@ -144,6 +144,10 @@
             }
           ],
           "description": "A scalar is constant. Arrays in ability, effect and upgrade stats use consecutive ability ranks, starting at rank 1."
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
         }
       }
     },
@@ -277,6 +281,15 @@
               "$ref": "#/$defs/upgrade"
             }
           }
+        },
+        "mechanics": {
+          "$ref": "#/$defs/mechanics"
+        },
+        "grantedBy": {
+          "enum": [
+            "shard",
+            "scepter"
+          ]
         }
       }
     },
@@ -318,6 +331,9 @@
         },
         "valveName": {
           "$ref": "#/$defs/id"
+        },
+        "mechanics": {
+          "$ref": "#/$defs/mechanics"
         }
       },
       "if": {
@@ -441,6 +457,65 @@
           }
         }
       ]
+    },
+    "mechanics": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "damageType": {
+          "enum": [
+            "physical",
+            "magical",
+            "pure",
+            "hp_removal"
+          ]
+        },
+        "dispellable": {
+          "enum": [
+            "strong_only",
+            "yes",
+            "no"
+          ]
+        },
+        "debuffImmunity": {
+          "enum": [
+            "yes",
+            "no",
+            "allies_only"
+          ]
+        },
+        "castType": {
+          "enum": [
+            "aura",
+            "no_target",
+            "unit_target",
+            "point_target",
+            "area",
+            "channeled",
+            "toggle",
+            "autocast",
+            "passive"
+          ]
+        },
+        "affects": {
+          "enum": [
+            "allied_units_buildings",
+            "allied_units",
+            "allied_heroes_buildings",
+            "allied_heroes",
+            "allied_creeps",
+            "allied_team",
+            "enemy_units_buildings",
+            "enemy_units",
+            "enemy_heroes_buildings",
+            "enemy_heroes",
+            "enemy_creeps",
+            "enemy_team",
+            "heroes",
+            "units"
+          ]
+        }
+      }
     }
   }
 }

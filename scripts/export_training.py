@@ -21,10 +21,33 @@ LABELS = {
     'cast_range': 'Дальность применения', 'cost': 'Цена', 'blink_range': 'Дальность скачка',
     'blink_damage_cooldown': 'Блокировка после урона', 'damage_per_second': 'Урон в секунду',
     'speed_bonus': 'Бонус к скорости', 'heal_amount': 'Лечение', 'damage_reduction': 'Снижение урона',
+    'cast_point': 'Время применения', 'channel_time': 'Время поддержания',
+    'health_cost': 'Расход здоровья', 'gold_cost': 'Расход золота',
+    'max_time_in_belly': 'Максимальное время внутри',
     'max_heal_reduction_pct': 'Предел снижения лечения', 'bonus_armor': 'Дополнительная броня',
 }
 ICONS = 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/'
 UNITS = {'seconds': ' с', 'mana': ' маны', 'percent': '%', 'gold': ' золота'}
+MECHANIC_LABELS = (
+    ('castType', 'Применение', {'aura': 'Аура', 'no_target': 'Ненаправленная', 'unit_target': 'На юнита',
+                               'point_target': 'В точку', 'area': 'На область', 'channeled': 'Прерываемая',
+                               'toggle': 'Переключаемая', 'autocast': 'Автоприменение', 'passive': 'Пассивная'}),
+    ('affects', 'Действует на', {
+        'allied_units_buildings': 'Союзных существ и постройки', 'allied_units': 'Союзных существ',
+        'allied_heroes_buildings': 'Союзных героев и постройки', 'allied_heroes': 'Союзных героев',
+        'allied_creeps': 'Союзных крипов', 'allied_team': 'Союзников',
+        'enemy_units_buildings': 'Вражеских существ и постройки', 'enemy_units': 'Вражеских существ',
+        'enemy_heroes_buildings': 'Вражеских героев и постройки', 'enemy_heroes': 'Вражеских героев',
+        'enemy_creeps': 'Вражеских крипов', 'enemy_team': 'Врагов', 'heroes': 'Героев', 'units': 'Существ',
+    }),
+    ('damageType', 'Тип урона', {'physical': 'Физический', 'magical': 'Магический', 'pure': 'Чистый',
+                                'hp_removal': 'Снятие здоровья'}),
+    ('dispellable', 'Развеивание', {'strong_only': 'Только сильное', 'yes': 'Можно развеять', 'no': 'Нельзя развеять'}),
+    ('debuffImmunity', 'Иммунитет к эффектам', {
+        'yes': 'Проходит', 'no': 'Не проходит', 'allies_only': 'Только у союзников',
+    }),
+)
+UPGRADE_LABELS = {'shard': 'Shard', 'scepter': 'Scepter'}
 
 
 def read(path):
@@ -44,13 +67,29 @@ def display(value):
     return str(value).replace('.', ',') if isinstance(value, float) else str(value)
 
 
+def stat_rows(stats, prefix=""):
+    for key, stat in stats.items():
+        heading = stat.get('label') or LABELS.get(key)
+        if heading:
+            heading = heading.capitalize() if heading.isupper() else heading
+            yield [prefix + heading, display(stat['value']) + UNITS.get(stat['unit'], '')]
+
+
 def details_for(row):
+    mechanics = row.get('mechanics', {})
+    highlights = [[label, values[mechanics[key]]] for key, label, values in MECHANIC_LABELS
+                  if mechanics.get(key) in values]
+    if row.get('grantedBy') in UPGRADE_LABELS:
+        highlights.insert(0, ['Открывается с', UPGRADE_LABELS[row['grantedBy']]])
+
     stats = dict(row['stats'])
     for effect in row['effects'].values():
         for key, value in effect['stats'].items():
             stats.setdefault(key, value)
-    return [[label, display(stats[key]['value']) + UNITS.get(stats[key]['unit'], '')]
-            for key, label in LABELS.items() if key in stats][:4]
+    extra = list(stat_rows(stats))
+    for key, upgrade in row.get('upgrades', {}).items():
+        extra.extend(stat_rows(upgrade['stats'], UPGRADE_LABELS[key] + ' · '))
+    return highlights, extra
 
 
 def differences(before, after, path=()):
@@ -117,11 +156,11 @@ def build(catalog, before, after, notes):
         for key, upgrade in row.get('upgrades', {}).items():
             blocks.append(f'{key.title()} · ' + plain(upgrade['description']))
         summary = '\n\n'.join(text for text in dict.fromkeys(blocks) if text)
-        details = details_for(row)
+        details, more = details_for(row)
         name = row['valveName']
         card = {'term': row['name'], 'question': 'Что делает эта способность?' if hero else 'Какой эффект даёт этот предмет?',
-                'answer': summary or ('Параметры из каталога' if details else 'В игровом каталоге нет описания.'),
-                'details': details}
+                'answer': summary or ('Параметры из каталога' if details or more else 'В игровом каталоге нет описания.'),
+                'details': details, 'more': more}
         if hero:
             card['hero'] = hero
             card['iconUrl'] = f'{ICONS}abilities/{name}.png'
@@ -142,7 +181,7 @@ def build(catalog, before, after, notes):
             bundle['patch'][section].append(card | {
                 'question': 'Что изменилось в этом патче?',
                 'answer': '\n'.join(official) or 'Изменения в игровых параметрах',
-                'details': delta,
+                'details': delta + details,
             })
 
     for row in catalog['items'].values():

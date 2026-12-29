@@ -81,16 +81,24 @@
     render();
   }
 
-  function renderDetails(card) {
-    const details = revealed && card ? card.details ?? [] : [];
-    ui.details.replaceChildren(...details.map(([label, value]) => {
+  function renderRows(list, rows) {
+    list.replaceChildren(...rows.map(([label, value]) => {
       const item = document.createElement('li');
       const name = document.createElement('strong');
       name.textContent = label;
       item.append(name, ' · ' + value);
       return item;
     }));
+  }
+
+  function renderDetails(card) {
+    const details = revealed && card ? card.details ?? [] : [];
+    const more = revealed && card ? card.more ?? [] : [];
+    renderRows(ui.details, details);
+    renderRows(ui['more-rows'], more);
     ui.details.hidden = !details.length;
+    ui.more.hidden = !more.length;
+    if (!more.length) ui.more.open = false;
   }
 
   function renderIcon(url, symbol) {

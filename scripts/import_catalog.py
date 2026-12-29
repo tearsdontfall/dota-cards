@@ -53,6 +53,15 @@ ABILITY_STATS = {
     "cast_ranges": ("cast_range", "distance"),
     "cast_points": ("cast_point", "seconds"),
     "channel_times": ("channel_time", "seconds"),
+    "durations": ("duration", "seconds"),
+    "health_costs": ("health_cost", "points"),
+    "gold_costs": ("gold_cost", "gold"),
+}
+# The public Valve datafeed uses enum values, not localized labels.
+MECHANIC_VALUES = {
+    "damage": ("damageType", {1: "physical", 2: "magical", 4: "pure", 8: "hp_removal"}),
+    "dispellable": ("dispellable", {1: "strong_only", 2: "yes", 3: "no"}),
+    "immunity": ("debuffImmunity", {1: "yes", 2: "no", 3: "yes", 4: "no", 5: "allies_only"}),
 }
 SPECIAL_UNITS = {
     "duration": "seconds", "radius": "distance", "bonus_linger_duration": "seconds",
@@ -63,6 +72,11 @@ SPECIAL_UNITS = {
     "speed_duration": "seconds", "speed_aoe": "distance", "blink_range": "distance",
     "blink_range_clamp": "distance", "blink_damage_cooldown": "seconds",
     "damage_return_hero": "points", "damage_return_creep": "points",
+    "max_time_in_belly": "seconds", "impact_damage": "points",
+    "jump_horizontal_distance": "distance", "point_blank_range": "distance",
+    "distance_threshold_min": "distance", "distance_threshold_max": "distance",
+    "damage_amp_min": "percent", "damage_amp_max": "percent", "target_heal": "points",
+    "projectile_count": "count",
 }
 ENCHANT_UNITS = {
     "movement_speed": "distance_per_second", "max_mana": "mana", "evasion": "percent",
@@ -213,11 +227,52 @@ def special_values(entry):
     return {special["name"]: special for special in entry.get("special_values", [])}
 
 
+def contextual_values(special, upgrade):
+    return special.get(f"values_{upgrade}") or special.get("values_float", [])
+
+
+def mechanics(entry):
+    result = {}
+    for field, (key, values) in MECHANIC_VALUES.items():
+        value = values.get(entry.get(field))
+        if value is not None:
+            result[key] = value
+
+    behavior = int(entry.get("behavior", 0))
+    cast_type = next((name for bit, name in (
+        (65536, "aura"), (4, "no_target"), (8, "unit_target"), (16, "point_target"),
+        (32, "area"), (128, "channeled"), (512, "toggle"), (4096, "autocast"), (2, "passive"),
+    ) if behavior & bit), None)
+    if cast_type:
+        result["castType"] = cast_type
+
+    team = entry.get("target_team")
+    targets = entry.get("target_type", 0)
+    if team in (1, 2):
+        side = "allied" if team == 1 else "enemy"
+        group = {7: "units_buildings", 3: "units", 5: "heroes_buildings", 1: "heroes", 2: "creeps"}
+        result["affects"] = f'{side}_{group.get(targets & 7, "team")}'
+    elif team == 3:
+        result["affects"] = "heroes" if targets & 1 else "units"
+    return result
+
+
+def ability_stats(entry, max_level, warnings):
+    result = {}
+    for field, (key, unit) in ABILITY_STATS.items():
+        values = entry.get(field, [])
+        if any(values):
+            stat = vector_stat(unit, values, max_level, f'{entry["name"]}.{key}', warnings)
+            if stat is not None:
+                result[key] = stat
+    return result
+
+
 def tooltip(text, specials, upgrade=None):
     def substitute(match):
         key = match.group(1) or match.group(2)
         special = specials.get(key, {})
-        values = special.get(f"values_{upgrade}") or special.get("values_float", [])
+        values = contextual_values(special, upgrade)
         if not values:
             return match.group()
         return "/".join(format(value, ".7g") for value in values)
@@ -228,24 +283,32 @@ def tooltip(text, specials, upgrade=None):
     return " ".join(plain.split()).strip(" ·")
 
 
-def mapped_specials(specials, max_level, label, warnings, upgrade=None):
+def mapped_specials(specials, max_level, label, warnings, upgrade=None, *, overrides_only=False):
     result = {}
     for key, special in specials.items():
         if not ID_PATTERN.fullmatch(key):
             continue
-        unit = "percent" if special.get("is_percentage") else SPECIAL_UNITS.get(key, "number")
-        base = special.get("values_float", [])
-        values = special.get(f"values_{upgrade}", []) if upgrade else base
-        if not values or (upgrade and base == values):
+        unit = SPECIAL_UNITS.get(key, "number")
+        if special.get("is_percentage"):
+            unit = "percent"
+        elif key.endswith("_duration"):
+            unit = "seconds"
+        elif key == "impact_radius" or key.endswith("_radius"):
+            unit = "distance"
+        values = contextual_values(special, upgrade)
+        if not values or (overrides_only and values == special.get("values_float", [])):
             continue
         stat = vector_stat(unit, values, max_level, f"{label}.{key}", warnings)
         if stat is not None:
+            heading = tooltip(special.get("heading_loc"), specials, upgrade).rstrip(': ').strip()
+            if heading and '$' not in heading and not PLACEHOLDER.search(heading):
+                stat["label"] = heading
             result[key] = stat
     return result
 
 
-def normalized_effect(entry, specials, max_level, warnings):
-    description = tooltip(entry.get("desc_loc"), specials)
+def normalized_effect(entry, specials, max_level, warnings, granted_by=None):
+    description = tooltip(entry.get("desc_loc"), specials, granted_by)
     if not description:
         return {}
     if PLACEHOLDER.search(description):
@@ -254,7 +317,7 @@ def normalized_effect(entry, specials, max_level, warnings):
     return {"tooltip": {
         "trigger": "passive" if behavior & 2 else "activation",
         "description": description,
-        "stats": mapped_specials(specials, max_level, entry["name"], warnings),
+        "stats": mapped_specials(specials, max_level, entry["name"], warnings, granted_by),
     }}
 
 
@@ -266,25 +329,28 @@ def normalize_ability(entry, warnings):
     else:
         kind = "ultimate" if entry["type"] == 1 else "basic"
     max_level = entry["max_level"]
-    standard = {}
-    for field, (key, unit) in ABILITY_STATS.items():
-        values = entry.get(field, [])
-        if any(values):
-            stat = vector_stat(unit, values, max_level, f'{entry["name"]}.{key}', warnings)
-            if stat is not None:
-                standard[key] = stat
+    granted_by = next((name for name in ("shard", "scepter")
+                       if entry.get(f"ability_is_granted_by_{name}")), None)
     specials = special_values(entry)
-    normalized = identity(entry) | {"kind": kind, "maxLevel": max_level, "stats": standard,
-                                    "effects": normalized_effect(entry, specials, max_level, warnings)}
+    normalized = identity(entry) | {
+        "kind": kind, "maxLevel": max_level, "stats": ability_stats(entry, max_level, warnings),
+        "effects": normalized_effect(entry, specials, max_level, warnings, granted_by),
+        "mechanics": mechanics(entry),
+    }
+    if granted_by:
+        normalized["grantedBy"] = granted_by
     upgrades = {}
     for upgrade in ("shard", "scepter"):
+        if upgrade == granted_by:
+            continue
         description = tooltip(entry.get(f"{upgrade}_loc"), specials, upgrade)
         if description:
             if PLACEHOLDER.search(description):
                 warnings.append(f"{entry['name']}.{upgrade}: в подсказке остались переменные Valve")
             upgrades[upgrade] = {
                 "description": description,
-                "stats": mapped_specials(specials, max_level, f'{entry["name"]}.{upgrade}', warnings, upgrade),
+                "stats": mapped_specials(specials, max_level, f'{entry["name"]}.{upgrade}',
+                                         warnings, upgrade, overrides_only=True),
             }
         elif entry.get(f"ability_has_{upgrade}"):
             warnings.append(f"{entry['name']}.{upgrade}: фид не вернул описание улучшения")
@@ -295,7 +361,10 @@ def normalize_ability(entry, warnings):
 
 def normalize_item(entry, tiers, warnings):
     key = entry["name"]
-    row = identity(entry) | {"kind": "neutral" if key in tiers else "regular", "stats": {}}
+    row = identity(entry) | {
+        "kind": "neutral" if key in tiers else "regular", "stats": ability_stats(entry, 1, warnings),
+        "mechanics": mechanics(entry),
+    }
     if key in tiers:
         tier = tiers[key]
         if entry["item_neutral_tier"] != tier - 1:
@@ -303,10 +372,6 @@ def normalize_item(entry, tiers, warnings):
         row["tier"] = tier
     if entry.get("item_cost"):
         row["stats"]["cost"] = scalar_stat("gold", entry["item_cost"])
-    if any(entry.get("cooldowns", [])):
-        cooldown = vector_stat("seconds", entry["cooldowns"], 1, f"{key}.cooldown", warnings)
-        if cooldown is not None:
-            row["stats"]["cooldown"] = cooldown
     row["effects"] = normalized_effect(entry, special_values(entry), 1, warnings)
     return row
 
@@ -345,7 +410,7 @@ def choose(selection, available, prefix=""):
 
 def build_catalog(args, previous, warnings):
     patch = current_patch()
-    revision = fetch_json(MIRROR_HEAD)["object"]["sha"]
+    revision = args.mirror_revision or fetch_json(MIRROR_HEAD)["object"]["sha"]
     if not re.fullmatch(r"[a-f0-9]{40}", revision):
         raise ValueError("invalid mirror revision")
     mirror = f"{MIRROR}{revision}/dota/scripts/"
@@ -535,6 +600,7 @@ def main():
     parser.add_argument("--hero", action="append", default=[], help="import selected hero (repeatable, e.g. axe)")
     parser.add_argument("--item", action="append", default=[], help="import selected item (repeatable, e.g. blink)")
     parser.add_argument("--language", default="russian", help="Valve tooltip language (default: russian)")
+    parser.add_argument("--mirror-revision", help="pin the audited 40-character game-files Git revision")
     parser.add_argument("--workers", type=int, default=6, choices=range(1, 13), metavar="1–12")
     parser.add_argument("--limit", type=int, default=50, help="maximum displayed diff lines; 0 shows all")
     args = parser.parse_args()
