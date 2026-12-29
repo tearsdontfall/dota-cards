@@ -1,0 +1,703 @@
+{
+  "schemaVersion": 2,
+  "patch": "7.42a",
+  "sources": {
+    "valveDatafeed": "https://www.dota2.com/datafeed/",
+    "neutralPools": "https://raw.githubusercontent.com/dotabuff/d2vpkr/5efc826e306035edebf05216aa0dbc2c6d821a59/dota/scripts/npc/neutral_items.txt",
+    "retrievedOn": "2026-12-29"
+  },
+  "heroes": {
+    "axe": {
+      "name": "Axe",
+      "valveId": 2,
+      "valveName": "npc_dota_hero_axe",
+      "primaryAttribute": "strength",
+      "stats": {
+        "base_strength": {
+          "unit": "points",
+          "value": 25
+        },
+        "base_agility": {
+          "unit": "points",
+          "value": 18
+        },
+        "base_intelligence": {
+          "unit": "points",
+          "value": 18
+        },
+        "strength_gain": {
+          "unit": "points_per_hero_level",
+          "value": 2.7
+        },
+        "agility_gain": {
+          "unit": "points_per_hero_level",
+          "value": 1.5
+        },
+        "intelligence_gain": {
+          "unit": "points_per_hero_level",
+          "value": 1.6
+        },
+        "listed_armor": {
+          "unit": "points",
+          "value": 3
+        },
+        "health": {
+          "unit": "points",
+          "value": 700
+        },
+        "mana": {
+          "unit": "mana",
+          "value": 291
+        },
+        "movement_speed": {
+          "unit": "distance_per_second",
+          "value": 315
+        },
+        "attack_range": {
+          "unit": "distance",
+          "value": 150
+        },
+        "magic_resistance": {
+          "unit": "percent",
+          "value": 25
+        }
+      },
+      "abilityIds": [
+        "axe_berserkers_call",
+        "axe_battle_hunger",
+        "axe_counter_helix",
+        "axe_culling_blade",
+        "axe_one_man_army"
+      ]
+    }
+  },
+  "abilities": {
+    "axe_berserkers_call": {
+      "name": "Berserker's Call",
+      "valveId": 5007,
+      "valveName": "axe_berserkers_call",
+      "kind": "basic",
+      "maxLevel": 4,
+      "stats": {
+        "cooldown": {
+          "unit": "seconds",
+          "value": [
+            18,
+            16,
+            14,
+            12
+          ]
+        },
+        "mana_cost": {
+          "unit": "mana",
+          "value": [
+            90,
+            100,
+            110,
+            120
+          ]
+        },
+        "cast_point": {
+          "unit": "seconds",
+          "value": 0.3
+        }
+      },
+      "effects": {
+        "taunt": {
+          "trigger": "activation",
+          "description": "Заставляет ближайших врагов атаковать Axe.",
+          "stats": {
+            "radius": {
+              "unit": "distance",
+              "value": 315
+            },
+            "duration": {
+              "unit": "seconds",
+              "value": [
+                2.1,
+                2.4,
+                2.7,
+                3
+              ]
+            }
+          }
+        },
+        "self_armor": {
+          "trigger": "activation",
+          "description": "Даёт Axe броню на время провокации.",
+          "stats": {
+            "armor_bonus": {
+              "unit": "points",
+              "value": [
+                12,
+                13,
+                14,
+                15
+              ]
+            }
+          }
+        }
+      },
+      "upgrades": {
+        "shard": {
+          "description": "Накладывает Battle Hunger на цели Berserker’s Call.",
+          "stats": {}
+        }
+      }
+    },
+    "axe_battle_hunger": {
+      "name": "Battle Hunger",
+      "valveId": 5008,
+      "valveName": "axe_battle_hunger",
+      "kind": "basic",
+      "maxLevel": 4,
+      "stats": {
+        "cooldown": {
+          "unit": "seconds",
+          "value": [
+            20,
+            15,
+            10,
+            5
+          ]
+        },
+        "mana_cost": {
+          "unit": "mana",
+          "value": [
+            50,
+            60,
+            70,
+            80
+          ]
+        },
+        "cast_range": {
+          "unit": "distance",
+          "value": [
+            600,
+            700,
+            800,
+            900
+          ]
+        },
+        "cast_point": {
+          "unit": "seconds",
+          "value": [
+            0.3,
+            0.3,
+            0.3,
+            0.3
+          ]
+        }
+      },
+      "effects": {
+        "hunger": {
+          "trigger": "activation",
+          "description": "Наносит периодический урон, пока цель не убьёт другого юнита или эффект не закончится. Замедляет цель, пока она стоит спиной к Axe.",
+          "stats": {
+            "duration": {
+              "unit": "seconds",
+              "value": 12
+            },
+            "movement_slow": {
+              "unit": "percent",
+              "value": [
+                16,
+                19,
+                22,
+                25
+              ]
+            },
+            "damage_per_second": {
+              "unit": "points_per_second",
+              "value": [
+                12,
+                16,
+                20,
+                24
+              ]
+            }
+          }
+        }
+      },
+      "upgrades": {
+        "shard": {
+          "description": "Позволяет нескольким эффектам Battle Hunger складываться на одной цели.",
+          "stats": {}
+        }
+      }
+    },
+    "axe_counter_helix": {
+      "name": "Counter Helix",
+      "valveId": 5009,
+      "valveName": "axe_counter_helix",
+      "kind": "basic",
+      "maxLevel": 4,
+      "stats": {
+        "cooldown": {
+          "unit": "seconds",
+          "value": 0.3
+        }
+      },
+      "effects": {
+        "spin": {
+          "trigger": "event",
+          "description": "После заданного числа входящих атак наносит чистый урон ближайшим врагам.",
+          "stats": {
+            "damage": {
+              "unit": "points",
+              "value": [
+                100,
+                120,
+                140,
+                160
+              ]
+            },
+            "radius": {
+              "unit": "distance",
+              "value": 275
+            },
+            "required_attacks": {
+              "unit": "count",
+              "value": [
+                7,
+                6,
+                5,
+                4
+              ]
+            }
+          }
+        }
+      },
+      "upgrades": {
+        "scepter": {
+          "description": "Убирает задержку Counter Helix. Атаки Axe продвигают счётчик. Вращение накладывает складывающийся штраф к урону атак по Axe.",
+          "stats": {
+            "debuff_duration": {
+              "unit": "seconds",
+              "value": 7
+            },
+            "attack_damage_reduction": {
+              "unit": "percent",
+              "value": 12
+            },
+            "max_stacks": {
+              "unit": "count",
+              "value": 5
+            }
+          }
+        }
+      }
+    },
+    "axe_culling_blade": {
+      "name": "Culling Blade",
+      "valveId": 5010,
+      "valveName": "axe_culling_blade",
+      "kind": "ultimate",
+      "maxLevel": 3,
+      "stats": {
+        "cooldown": {
+          "unit": "seconds",
+          "value": [
+            80,
+            75,
+            70
+          ]
+        },
+        "mana_cost": {
+          "unit": "mana",
+          "value": [
+            100,
+            125,
+            150
+          ]
+        },
+        "cast_range": {
+          "unit": "distance",
+          "value": 175
+        },
+        "cast_point": {
+          "unit": "seconds",
+          "value": 0.3
+        }
+      },
+      "effects": {
+        "strike": {
+          "trigger": "activation",
+          "description": "Казнит врага при здоровье ниже порога. Иначе наносит чистый урон.",
+          "stats": {
+            "damage": {
+              "unit": "points",
+              "value": [
+                275,
+                375,
+                475
+              ]
+            }
+          }
+        },
+        "hero_kill": {
+          "trigger": "event",
+          "description": "Убийство героя способностью сбрасывает её кулдаун, даёт Axe постоянную броню и временно усиливает броню и скорость передвижения ближайших союзников.",
+          "stats": {
+            "permanent_armor_bonus": {
+              "unit": "points",
+              "value": [
+                1,
+                1.5,
+                2
+              ]
+            },
+            "temporary_armor_bonus": {
+              "unit": "points",
+              "value": [
+                10,
+                15,
+                20
+              ]
+            },
+            "movement_speed_bonus": {
+              "unit": "percent",
+              "value": 25
+            },
+            "duration": {
+              "unit": "seconds",
+              "value": 6
+            },
+            "radius": {
+              "unit": "distance",
+              "value": 900
+            }
+          }
+        }
+      }
+    },
+    "axe_one_man_army": {
+      "name": "One Man Army",
+      "valveId": 1166,
+      "valveName": "axe_one_man_army",
+      "kind": "innate",
+      "maxLevel": 1,
+      "stats": {},
+      "effects": {
+        "armor_to_strength": {
+          "trigger": "passive",
+          "description": "Даёт силу пропорционально броне Axe, пока рядом нет союзных героев. При приближении союзника бонус постепенно исчезает.",
+          "stats": {
+            "armor_to_strength": {
+              "unit": "percent",
+              "value": 50
+            },
+            "radius": {
+              "unit": "distance",
+              "value": 700
+            },
+            "fade_duration": {
+              "unit": "seconds",
+              "value": 3
+            }
+          }
+        }
+      }
+    }
+  },
+  "items": {
+    "item_blink": {
+      "name": "Blink Dagger",
+      "valveId": 1,
+      "valveName": "item_blink",
+      "kind": "regular",
+      "stats": {
+        "cost": {
+          "unit": "gold",
+          "value": 2250
+        },
+        "cooldown": {
+          "unit": "seconds",
+          "value": 15
+        }
+      },
+      "effects": {
+        "blink": {
+          "trigger": "activation",
+          "description": "Перемещает владельца. Урон от вражеского героя или Рошана временно блокирует применение.",
+          "stats": {
+            "range": {
+              "unit": "distance",
+              "value": 1200
+            },
+            "range_if_overshot": {
+              "unit": "distance",
+              "value": 960
+            },
+            "damage_lockout": {
+              "unit": "seconds",
+              "value": 3
+            }
+          }
+        }
+      }
+    },
+    "item_chipped_vest": {
+      "name": "Chipped Vest",
+      "valveId": 565,
+      "valveName": "item_chipped_vest",
+      "kind": "neutral",
+      "tier": 1,
+      "stats": {},
+      "effects": {
+        "chipper": {
+          "trigger": "event",
+          "description": "Возвращает отражённый урон атакующему. Значение зависит от того, герой это или крип.",
+          "stats": {
+            "damage_to_hero": {
+              "unit": "points",
+              "value": 40
+            },
+            "damage_to_creep": {
+              "unit": "points",
+              "value": 20
+            }
+          }
+        }
+      }
+    }
+  },
+  "enchantments": {
+    "item_enhancement_quickened": {
+      "name": "Quickened",
+      "valveId": 1577,
+      "valveName": "item_enhancement_quickened",
+      "statsByTier": {
+        "1": {
+          "movement_speed": {
+            "unit": "distance_per_second",
+            "value": 14
+          }
+        },
+        "2": {
+          "movement_speed": {
+            "unit": "distance_per_second",
+            "value": 22
+          },
+          "max_mana": {
+            "unit": "mana",
+            "value": 130
+          }
+        },
+        "3": {
+          "movement_speed": {
+            "unit": "distance_per_second",
+            "value": 30
+          },
+          "max_mana": {
+            "unit": "mana",
+            "value": 200
+          },
+          "evasion": {
+            "unit": "percent",
+            "value": 15
+          }
+        }
+      }
+    },
+    "item_enhancement_mystical": {
+      "name": "Mystical",
+      "valveId": 1583,
+      "valveName": "item_enhancement_mystical",
+      "statsByTier": {
+        "1": {
+          "mana_regen": {
+            "unit": "mana_per_second",
+            "value": 0.8
+          }
+        },
+        "2": {
+          "mana_regen": {
+            "unit": "mana_per_second",
+            "value": 2
+          },
+          "magic_res": {
+            "unit": "percent",
+            "value": 12
+          }
+        },
+        "3": {
+          "mana_regen": {
+            "unit": "mana_per_second",
+            "value": 3.2
+          },
+          "magic_res": {
+            "unit": "percent",
+            "value": 15
+          },
+          "manacost_reduction": {
+            "unit": "percent",
+            "value": 15
+          }
+        }
+      }
+    },
+    "item_enhancement_alert": {
+      "name": "Alert",
+      "valveId": 1584,
+      "valveName": "item_enhancement_alert",
+      "statsByTier": {
+        "1": {
+          "bonus_attack_speed": {
+            "unit": "points",
+            "value": 8
+          }
+        },
+        "2": {
+          "bonus_attack_speed": {
+            "unit": "points",
+            "value": 18
+          },
+          "bonus_night_vision": {
+            "unit": "distance",
+            "value": 150
+          }
+        },
+        "3": {
+          "bonus_attack_speed": {
+            "unit": "points",
+            "value": 28
+          },
+          "bonus_night_vision": {
+            "unit": "distance",
+            "value": 200
+          },
+          "bonus_attack_range": {
+            "unit": "distance",
+            "value": 80
+          },
+          "bonus_attack_range_melee": {
+            "unit": "distance",
+            "value": 40
+          }
+        }
+      }
+    },
+    "item_enhancement_brawny": {
+      "name": "Brawny",
+      "valveId": 1585,
+      "valveName": "item_enhancement_brawny",
+      "statsByTier": {
+        "1": {
+          "health_bonus": {
+            "unit": "points",
+            "value": 110
+          }
+        },
+        "2": {
+          "health_bonus": {
+            "unit": "points",
+            "value": 170
+          },
+          "health_regen": {
+            "unit": "points_per_second",
+            "value": 4
+          }
+        },
+        "3": {
+          "health_bonus": {
+            "unit": "points",
+            "value": 230
+          },
+          "health_regen": {
+            "unit": "points_per_second",
+            "value": 8
+          },
+          "lifesteal": {
+            "unit": "percent",
+            "value": 16
+          }
+        }
+      }
+    },
+    "item_enhancement_tough": {
+      "name": "Tough",
+      "valveId": 1586,
+      "valveName": "item_enhancement_tough",
+      "statsByTier": {
+        "1": {
+          "bonus_damage": {
+            "unit": "points",
+            "value": 6
+          }
+        },
+        "2": {
+          "bonus_damage": {
+            "unit": "points",
+            "value": 11
+          },
+          "armor": {
+            "unit": "points",
+            "value": 5
+          }
+        },
+        "3": {
+          "bonus_damage": {
+            "unit": "points",
+            "value": 16
+          },
+          "armor": {
+            "unit": "points",
+            "value": 7
+          },
+          "knockback_resist": {
+            "unit": "percent",
+            "value": 40
+          }
+        }
+      }
+    },
+    "item_enhancement_vital": {
+      "name": "Vital",
+      "valveId": 1865,
+      "valveName": "item_enhancement_vital",
+      "statsByTier": {
+        "1": {
+          "health_regen": {
+            "unit": "points_per_second",
+            "value": 2.25
+          }
+        },
+        "2": {
+          "health_regen": {
+            "unit": "points_per_second",
+            "value": 3
+          },
+          "mana_regen": {
+            "unit": "mana_per_second",
+            "value": 0.8
+          }
+        }
+      }
+    }
+  },
+  "enchantmentPools": {
+    "1": {
+      "global": [
+        "item_enhancement_quickened",
+        "item_enhancement_vital"
+      ],
+      "strength": [
+        "item_enhancement_brawny",
+        "item_enhancement_tough"
+      ],
+      "agility": [
+        "item_enhancement_alert",
+        "item_enhancement_brawny"
+      ],
+      "intelligence": [
+        "item_enhancement_mystical",
+        "item_enhancement_tough"
+      ],
+      "universal": [
+        "item_enhancement_alert",
+        "item_enhancement_mystical"
+      ]
+    }
+  }
+}

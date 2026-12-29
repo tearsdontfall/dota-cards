@@ -1,0 +1,6 @@
+.DS_Store
+.venv/
+__pycache__/
+/data/catalog.json
+/data/catalog.sample.json
+/data/*.json.lock

@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Dota Quizlet catalog",
+  "type": "object",
+  "required": ["schemaVersion", "patch", "heroes", "abilities", "items", "enchantments"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "patch": { "type": "string", "minLength": 1 },
+    "heroes": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/id" },
+      "additionalProperties": { "$ref": "#/$defs/hero" }
+    },
+    "abilities": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/id" },
+      "additionalProperties": { "$ref": "#/$defs/ability" }
+    },
+    "items": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/id" },
+      "additionalProperties": { "$ref": "#/$defs/item" }
+    },
+    "enchantments": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/id" },
+      "additionalProperties": { "$ref": "#/$defs/enchantment" }
+    }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+    "idList": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/id" }
+    },
+    "stat": {
+      "type": "object",
+      "required": ["unit", "value"],
+      "additionalProperties": false,
+      "properties": {
+        "unit": { "enum": ["points", "seconds", "percent", "distance", "mana", "gold"] },
+        "value": {
+          "oneOf": [
+            { "type": "number" },
+            { "type": "array", "minItems": 1, "items": { "type": "number" } }
+          ]
+        }
+      }
+    },
+    "stats": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/id" },
+      "additionalProperties": { "$ref": "#/$defs/stat" }
+    },
+    "effects": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/id" },
+      "additionalProperties": { "$ref": "#/$defs/effect" }
+    },
+    "effect": {
+      "type": "object",
+      "required": ["trigger", "description", "stats"],
+      "additionalProperties": false,
+      "properties": {
+        "trigger": { "enum": ["activation", "passive", "event"] },
+        "description": { "type": "string", "minLength": 1 },
+        "stats": { "$ref": "#/$defs/stats" }
+      }
+    },
+    "hero": {
+      "type": "object",
+      "required": ["name", "stats", "abilityIds"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "stats": { "$ref": "#/$defs/stats" },
+        "abilityIds": { "$ref": "#/$defs/idList" }
+      }
+    },
+    "ability": {
+      "type": "object",
+      "required": ["name", "kind", "stats", "effects"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "kind": { "enum": ["basic", "ultimate", "innate", "granted"] },
+        "stats": { "$ref": "#/$defs/stats" },
+        "effects": { "$ref": "#/$defs/effects" }
+      }
+    },
+    "item": {
+      "type": "object",
+      "required": ["name", "kind", "stats", "effects"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "kind": { "enum": ["regular", "neutral"] },
+        "stats": { "$ref": "#/$defs/stats" },
+        "effects": { "$ref": "#/$defs/effects" },
+        "tier": { "type": "integer", "minimum": 1 },
+        "enchantmentIds": { "$ref": "#/$defs/idList" }
+      },
+      "if": { "properties": { "kind": { "const": "neutral" } } },
+      "then": { "required": ["tier", "enchantmentIds"] },
+      "else": { "not": { "anyOf": [{ "required": ["tier"] }, { "required": ["enchantmentIds"] }] } }
+    },
+    "enchantment": {
+      "type": "object",
+      "required": ["name", "stats"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "stats": { "$ref": "#/$defs/stats" }
+      }
+    }
+  }
+}

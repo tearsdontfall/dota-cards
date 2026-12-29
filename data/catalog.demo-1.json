@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "patch": "demo-1",
+  "heroes": {
+    "axe": {
+      "name": "Axe",
+      "stats": {
+        "base_strength": { "unit": "points", "value": 25 },
+        "base_armor": { "unit": "points", "value": 2 }
+      },
+      "abilityIds": ["axe_berserkers_call", "axe_coat_of_blood"]
+    }
+  },
+  "abilities": {
+    "axe_berserkers_call": {
+      "name": "Berserker’s Call",
+      "kind": "basic",
+      "stats": {
+        "cooldown": { "unit": "seconds", "value": [18, 16, 14, 12] },
+        "mana_cost": { "unit": "mana", "value": [80, 90, 100, 110] }
+      },
+      "effects": {
+        "taunt": {
+          "trigger": "activation",
+          "description": "Провоцирует ближайших врагов атаковать Axe.",
+          "stats": {
+            "radius": { "unit": "distance", "value": 315 },
+            "duration": { "unit": "seconds", "value": [2, 2.4, 2.8, 3.2] }
+          }
+        },
+        "self_armor": {
+          "trigger": "activation",
+          "description": "Даёт Axe дополнительную броню на время провокации.",
+          "stats": {
+            "armor_bonus": { "unit": "points", "value": 20 }
+          }
+        }
+      }
+    },
+    "axe_coat_of_blood": {
+      "name": "Coat of Blood",
+      "kind": "innate",
+      "stats": {},
+      "effects": {
+        "kill_armor": {
+          "trigger": "event",
+          "description": "Даёт Axe постоянную дополнительную броню за убийство героя.",
+          "stats": {
+            "armor_per_kill": { "unit": "points", "value": 1 }
+          }
+        }
+      }
+    }
+  },
+  "items": {
+    "watchstone": {
+      "name": "Камень дозора",
+      "kind": "neutral",
+      "tier": 2,
+      "enchantmentIds": ["sturdy", "swift"],
+      "stats": {
+        "armor_bonus": { "unit": "points", "value": 2 }
+      },
+      "effects": {
+        "guard": {
+          "trigger": "activation",
+          "description": "При активации временно даёт дополнительную броню владельцу.",
+          "stats": {
+            "armor_bonus": { "unit": "points", "value": 4 },
+            "duration": { "unit": "seconds", "value": 5 }
+          }
+        }
+      }
+    }
+  },
+  "enchantments": {
+    "sturdy": {
+      "name": "Прочность",
+      "stats": {
+        "armor_bonus": { "unit": "points", "value": 3 }
+      }
+    },
+    "swift": {
+      "name": "Проворство",
+      "stats": {
+        "movement_speed_bonus": { "unit": "percent", "value": 4 }
+      }
+    }
+  }
+}

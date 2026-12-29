@@ -1,0 +1,446 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Dota Quizlet catalog v2",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "patch",
+    "heroes",
+    "abilities",
+    "items",
+    "enchantments",
+    "enchantmentPools",
+    "sources"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 2
+    },
+    "patch": {
+      "type": "string",
+      "minLength": 1
+    },
+    "heroes": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/id"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/hero"
+      }
+    },
+    "abilities": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/id"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/ability"
+      }
+    },
+    "items": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/id"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/item"
+      }
+    },
+    "enchantments": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/id"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/enchantment"
+      }
+    },
+    "sources": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "valveDatafeed",
+        "neutralPools",
+        "retrievedOn"
+      ],
+      "properties": {
+        "valveDatafeed": {
+          "type": "string",
+          "format": "uri"
+        },
+        "neutralPools": {
+          "type": "string",
+          "format": "uri"
+        },
+        "language": {
+          "type": "string",
+          "minLength": 1
+        },
+        "retrievedOn": {
+          "type": "string",
+          "format": "date"
+        }
+      }
+    },
+    "enchantmentPools": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/tierKey"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/enchantmentPool"
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "idList": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/id"
+      }
+    },
+    "stat": {
+      "type": "object",
+      "required": [
+        "unit",
+        "value"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "unit": {
+          "enum": [
+            "points",
+            "seconds",
+            "percent",
+            "distance",
+            "mana",
+            "gold",
+            "count",
+            "distance_per_second",
+            "mana_per_second",
+            "points_per_second",
+            "points_per_hero_level",
+            "number"
+          ]
+        },
+        "value": {
+          "oneOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "number"
+              }
+            }
+          ],
+          "description": "A scalar is constant. Arrays in ability, effect and upgrade stats use consecutive ability ranks, starting at rank 1."
+        }
+      }
+    },
+    "stats": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/id"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/stat"
+      }
+    },
+    "effects": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/id"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/effect"
+      }
+    },
+    "effect": {
+      "type": "object",
+      "required": [
+        "trigger",
+        "description",
+        "stats"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "trigger": {
+          "enum": [
+            "activation",
+            "passive",
+            "event"
+          ]
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "stats": {
+          "$ref": "#/$defs/stats"
+        }
+      }
+    },
+    "hero": {
+      "type": "object",
+      "required": [
+        "name",
+        "stats",
+        "abilityIds",
+        "valveId",
+        "valveName",
+        "primaryAttribute"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "stats": {
+          "$ref": "#/$defs/constantStats"
+        },
+        "abilityIds": {
+          "$ref": "#/$defs/idList"
+        },
+        "valveId": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "valveName": {
+          "$ref": "#/$defs/id"
+        },
+        "primaryAttribute": {
+          "$ref": "#/$defs/primaryAttribute"
+        }
+      }
+    },
+    "ability": {
+      "type": "object",
+      "required": [
+        "name",
+        "kind",
+        "stats",
+        "effects",
+        "valveId",
+        "valveName",
+        "maxLevel"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "basic",
+            "ultimate",
+            "innate",
+            "granted"
+          ]
+        },
+        "stats": {
+          "$ref": "#/$defs/stats"
+        },
+        "effects": {
+          "$ref": "#/$defs/effects"
+        },
+        "valveId": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "valveName": {
+          "$ref": "#/$defs/id"
+        },
+        "maxLevel": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "upgrades": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "shard": {
+              "$ref": "#/$defs/upgrade"
+            },
+            "scepter": {
+              "$ref": "#/$defs/upgrade"
+            }
+          }
+        }
+      }
+    },
+    "item": {
+      "type": "object",
+      "required": [
+        "name",
+        "kind",
+        "stats",
+        "effects",
+        "valveId",
+        "valveName"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "regular",
+            "neutral"
+          ]
+        },
+        "stats": {
+          "$ref": "#/$defs/constantStats"
+        },
+        "effects": {
+          "$ref": "#/$defs/effects"
+        },
+        "tier": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "valveId": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "valveName": {
+          "$ref": "#/$defs/id"
+        }
+      },
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "neutral"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "tier"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "tier"
+          ]
+        }
+      }
+    },
+    "enchantment": {
+      "type": "object",
+      "required": [
+        "name",
+        "valveId",
+        "valveName",
+        "statsByTier"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "valveId": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "valveName": {
+          "$ref": "#/$defs/id"
+        },
+        "statsByTier": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "$ref": "#/$defs/tierKey"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/constantStats"
+          }
+        }
+      }
+    },
+    "tierKey": {
+      "pattern": "^[1-9][0-9]*$",
+      "type": "string"
+    },
+    "primaryAttribute": {
+      "enum": [
+        "strength",
+        "agility",
+        "intelligence",
+        "universal"
+      ]
+    },
+    "enchantmentPool": {
+      "type": "object",
+      "properties": {
+        "global": {
+          "$ref": "#/$defs/idList"
+        },
+        "strength": {
+          "$ref": "#/$defs/idList"
+        },
+        "agility": {
+          "$ref": "#/$defs/idList"
+        },
+        "intelligence": {
+          "$ref": "#/$defs/idList"
+        },
+        "universal": {
+          "$ref": "#/$defs/idList"
+        }
+      },
+      "required": [
+        "global"
+      ],
+      "additionalProperties": false
+    },
+    "upgrade": {
+      "type": "object",
+      "required": [
+        "description",
+        "stats"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "stats": {
+          "$ref": "#/$defs/stats"
+        }
+      }
+    },
+    "constantStats": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/stats"
+        },
+        {
+          "additionalProperties": {
+            "properties": {
+              "value": {
+                "type": "number"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
